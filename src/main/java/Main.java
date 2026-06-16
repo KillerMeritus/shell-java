@@ -47,16 +47,16 @@ public class Main {
             return true;
         }
 
-        if (command.equals("pwd")){
-            System.out.println(System.getProperty("user.dir"));
-            return true;
-        }
-
+        
         if (findExecutable(command) != null) {
             executeExternal(input);
             return true;
         }
         
+        if (command.equals("pwd")){
+            System.out.println(System.getProperty("user.dir"));
+            return true;
+        }
 
         System.out.println(command + ": command not found");
         return true;
