@@ -2,65 +2,106 @@ import java.io.File;
 import java.util.Scanner;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {
-        while(true){
+        runShell();
+    }
+
+    public static void runShell() throws Exception {
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
             System.out.print("$ ");
-            Scanner sc = new Scanner(System.in);
-            String input = sc.nextLine();
+            String input = sc.nextLine().trim();
 
-            String firstCommand = input.split(" ")[0];
-            
-            if(input.equals("exit")){
+            if (!handleCommand(input)) {
                 break;
-            }else if(input.startsWith("echo ")){
-                System.out.println(input.substring(5));
-            }else if(input.startsWith("type ")){
-                String typearg = input.substring(5);
-                System.out.println(type(typearg));
-
-            } else if (getExecutable(firstCommand) != null) {
-                    // System.out.println("check");
-                    Process process = Runtime.getRuntime().exec(input.split(" "));
-                    process.getInputStream().transferTo(System.out);
-                
-            }else{
-                System.out.println(input +": command not found");
             }
         }
 
-
+        sc.close();
     }
-    public static String type(String command){
-        String[] commands = {"echo","type","exit"};
-        String path = System.getenv("PATH");
-        String[] pathDirs = path.split(":");
 
-        for(int i = 0; i< commands.length; i++){
-            if (commands[i].equals(command)){
+    public static boolean handleCommand(String input) throws Exception {
+
+        if (input.isEmpty()) {
+            return true;
+        }
+
+        String[] parts = input.split("\\s+");
+        String command = parts[0];
+
+        if (command.equals("exit")) {
+            return false;
+        }
+
+        if (command.equals("echo")) {
+            System.out.println(input.substring(5));
+            return true;
+        }
+
+        if (command.equals("type")) {
+            if (parts.length > 1) {
+                System.out.println(type(parts[1]));
+            }
+            return true;
+        }
+
+        if (findExecutable(command) != null) {
+            executeExternal(input);
+            return true;
+        }
+
+        System.out.println(command + ": command not found");
+        return true;
+    }
+
+    public static void executeExternal(String input) throws Exception {
+        Process process = Runtime.getRuntime().exec(input.split("\\s+"));
+
+        process.getInputStream().transferTo(System.out);
+        process.getErrorStream().transferTo(System.err);
+
+        process.waitFor();
+    }
+
+    public static String type(String command) {
+
+        String[] builtins = {"echo", "type", "exit"};
+
+        for (String builtin : builtins) {
+            if (builtin.equals(command)) {
                 return command + " is a shell builtin";
             }
         }
 
-        for(int i = 0; i < pathDirs.length; i++) {
-            File file = new File(pathDirs[i], command);
-            if (file.exists() && file.canExecute()) {
-                return command + " is " + file.getAbsolutePath();
-            }
+        File executable = findExecutable(command);
+
+        if (executable != null) {
+            return command + " is " + executable.getAbsolutePath();
         }
 
         return command + ": not found";
     }
 
-    public static String getExecutable(String command) {
-        String path_commands = System.getenv("PATH");
-        String[] path_command = path_commands.split(":");
-        for (String path : path_command) {
-            File file = new File(path, command);
+    public static File findExecutable(String command) {
+
+        String path = System.getenv("PATH");
+
+        if (path == null) {
+            return null;
+        }
+
+        String[] directories = path.split(":");
+
+        for (String dir : directories) {
+            File file = new File(dir, command);
+
             if (file.exists() && file.canExecute()) {
-                return file.getAbsolutePath();
+                return file;
             }
         }
+
         return null;
     }
-
 }
