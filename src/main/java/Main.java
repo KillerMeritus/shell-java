@@ -20,7 +20,7 @@ public class Main {
         }
         }
 
-        sc.close();
+
     }
     public static String type(String command){
         String[] commands = {"echo","type","exit"};
