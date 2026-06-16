@@ -14,8 +14,11 @@ public class Main {
         }else if(input.startsWith("type ")){
             String typearg = input.substring(5);
             System.out.println(type(typearg));
-        }
-        else{
+        } else if (getExecutable(input.substring(0,5)) != null) {
+                Process process = Runtime.getRuntime().exec(input.split(" "));
+                process.getInputStream().transferTo(System.out);
+            
+        }else{
             System.out.println(input +": command not found");
         }
         }
@@ -41,6 +44,18 @@ public class Main {
         }
 
         return command + ": not found";
+    }
+
+    public static String getExecutable(String command) {
+        String path_commands = System.getenv("PATH");
+        String[] path_command = path_commands.split(":");
+        for (String path : path_command) {
+            File file = new File(path, command);
+            if (file.exists() && file.canExecute()) {
+                return file.getAbsolutePath();
+            }
+        }
+        return null;
     }
 
 }
