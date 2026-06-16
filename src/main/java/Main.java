@@ -11,11 +11,11 @@ public class Main {
         }else if(input.startsWith("echo ")){
             System.out.println(input.substring(5));
         }else if(input.startsWith("type ")){
-            String rem = input().substring(5);
+            String rem = input.substring(5);
             if(rem.equals("echo") || rem.equals("exit") || rem.equals("type")){
-                System.out.print(rem +" is a shell builtin");
+                System.out.println(rem +" is a shell builtin");
             }else{
-                System.out.print(rem+ " not found");
+                System.out.println(rem+ ": not found");
             }
         }
         else{
