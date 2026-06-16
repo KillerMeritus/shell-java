@@ -1,8 +1,7 @@
-import java.util.Scanner;
+// import java.util.Scanner;
 
-public class Main {
-    public static void main(String[] args) throws Exception {
-        // TODO: Uncomment the code below to pass the first stage
-        // System.out.print("$ ");
-    }
-}
+// public class Main {
+//     public static void main(String[] args) throws Exception {
+//         // OS.exit(1);
+//     }
+// }
