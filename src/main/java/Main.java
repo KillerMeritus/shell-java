@@ -29,7 +29,7 @@ public class Main {
 
         for(int i = 0; i< commands.length; i++){
             if (commands[i].equals(command)){
-                return command + " is a shell buildin";
+                return command + " is a shell builtin";
             }
         }
 
