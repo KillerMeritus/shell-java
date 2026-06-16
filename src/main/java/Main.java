@@ -14,7 +14,8 @@ public class Main {
         }else if(input.startsWith("type ")){
             String typearg = input.substring(5);
             System.out.println(type(typearg));
-        } else if (getExecutable(input.substring(0,5)) != null) {
+
+        } else if (getExecutable(input.substring(0,4)) != null) {
                 Process process = Runtime.getRuntime().exec(input.split(" "));
                 process.getInputStream().transferTo(System.out);
             
