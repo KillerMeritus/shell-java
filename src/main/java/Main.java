@@ -4,25 +4,28 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args) throws Exception {
         while(true){
-        System.out.print("$ ");
-        Scanner sc = new Scanner(System.in);
-        String input = sc.nextLine();
-        if(input.equals("exit")){
-            break;
-        }else if(input.startsWith("echo ")){
-            System.out.println(input.substring(5));
-        }else if(input.startsWith("type ")){
-            String typearg = input.substring(5);
-            System.out.println(type(typearg));
+            System.out.print("$ ");
+            Scanner sc = new Scanner(System.in);
+            String input = sc.nextLine();
 
-        } else if (getExecutable(input.substring(0,4)) != null) {
-                System.out.println("check");
-                Process process = Runtime.getRuntime().exec(input.split(" "));
-                process.getInputStream().transferTo(System.out);
+            String firstCommand = input.split(" ")[0];
             
-        }else{
-            System.out.println(input +": command not found");
-        }
+            if(input.equals("exit")){
+                break;
+            }else if(input.startsWith("echo ")){
+                System.out.println(input.substring(5));
+            }else if(input.startsWith("type ")){
+                String typearg = input.substring(5);
+                System.out.println(type(typearg));
+
+            } else if (getExecutable(firstCommand) != null) {
+                    // System.out.println("check");
+                    Process process = Runtime.getRuntime().exec(input.split(" "));
+                    process.getInputStream().transferTo(System.out);
+                
+            }else{
+                System.out.println(input +": command not found");
+            }
         }
 
 
