@@ -73,7 +73,7 @@ public class Main {
 
     public static String type(String command) {
 
-        String[] builtins = {"echo", "type", "exit"};
+        String[] builtins = {"echo", "type", "exit","pwd"};
 
         for (String builtin : builtins) {
             if (builtin.equals(command)) {
