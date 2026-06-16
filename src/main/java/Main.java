@@ -16,6 +16,7 @@ public class Main {
             System.out.println(type(typearg));
 
         } else if (getExecutable(input.substring(0,4)) != null) {
+                System.out.println("check");
                 Process process = Runtime.getRuntime().exec(input.split(" "));
                 process.getInputStream().transferTo(System.out);
             
