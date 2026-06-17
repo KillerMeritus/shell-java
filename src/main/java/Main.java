@@ -47,6 +47,7 @@ public class Main {
             for(String s : rem){
                 System.out.print(s);
             }
+            System.out.println("");
             return true;
         }
 
