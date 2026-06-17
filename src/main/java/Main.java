@@ -1,5 +1,6 @@
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
 
@@ -32,9 +33,29 @@ public class Main {
             return true;
         }
 
-        String[] parts = input.split("\\s+");
-        String command = parts[0];
-        String rest = String.join(" ", Arrays.copyOfRange(parts, 1, parts.length));
+        ArrayList<String> parts = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean inSingle = false;
+
+        for (char c : input.toCharArray()) {
+            if (c == '\'') {
+                inSingle = !inSingle;
+            } else if (c == ' ' && !inSingle) {
+                if (cur.length() > 0) {
+                    parts.add(cur.toString());
+                    cur.setLength(0);
+                }
+            } else {
+                cur.append(c);
+            }
+        }
+
+        if (cur.length() > 0){
+            parts.add(cur.toString());
+        }
+        
+        String command = parts.get(0);
+        String rest = String.join(" ", parts.subList(1, parts.size()));
 
         // Builtins
         if (command.equals("exit")) {
