@@ -59,7 +59,14 @@ public class Main {
             File target;
 
             if (rest.equals("~")) {
-                target = new File(System.getProperty("HOME"));
+                String home = System.getenv("HOME");
+
+                if (home == null || home.isEmpty()) {
+                    home = System.getProperty("user.home");
+                }
+                
+                target = new File(home);
+            
             } else {
                 target = new File(rest);
 
