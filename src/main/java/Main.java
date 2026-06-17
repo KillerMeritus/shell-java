@@ -42,7 +42,11 @@ public class Main {
         }
 
         if (command.equals("echo")) {
-            System.out.println(rest);
+            // System.out.println(rest);
+            String[] rem = rest.split("'");
+            for(String s : rem){
+                System.out.print(s);
+            }
             return true;
         }
 
