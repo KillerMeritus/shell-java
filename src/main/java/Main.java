@@ -50,41 +50,42 @@ public class Main {
             }
             return true;
         }
-
         
-        if (findExecutable(command) != null) {
-            executeExternal(input);
-            return true;
-        }
+        
         
         if (command.equals("pwd")){
             System.out.println(cwd.getAbsolutePath());
             return true;
         }
-
+        
         if (command.equals("cd")) {
             if( parts.length < 2){
                 return true;
             }
-
+            
             File target;
             
             if (rest.equals("~")){
                 target = new File(System.getProperty("user.home"));
             }else{
                 target = new File(rest);
-
+                
                 if(!target.isAbsolute()){
                     target = new File(cwd, rest);
                 }
             }
             target = target.getCanonicalFile();
-
+            
             if (target.isDirectory()) {
                 cwd = target;
             } else {
                 System.out.println("cd: " + rest + ": No such file or directory");
-
+                
+            }
+            
+            if (findExecutable(command) != null) {
+                executeExternal(input);
+                return true;
             }
             
             return true;
