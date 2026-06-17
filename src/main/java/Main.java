@@ -1,7 +1,6 @@
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main {
@@ -63,12 +62,7 @@ public class Main {
         }
 
         if (command.equals("echo")) {
-            // System.out.println(rest);
-            String[] rem = rest.split("'");
-            for(String s : rem){
-                System.out.print(s);
-            }
-            System.out.println("");
+            System.out.println(rest);
             return true;
         }
 
@@ -78,7 +72,7 @@ public class Main {
         }
 
         if (command.equals("cd")) {
-            if (parts.length < 2) {
+            if (parts.size() < 2) {
                 return true;
             }
 
@@ -113,25 +107,25 @@ public class Main {
         }
 
         if (command.equals("type")) {
-            if (parts.length < 2) {
+            if (parts.size() < 2) {
                 return true;
             }
 
             String[] builtins = {"echo", "type", "exit", "pwd", "cd"};
 
             for (String builtin : builtins) {
-                if (builtin.equals(parts[1])) {
-                    System.out.println(parts[1] + " is a shell builtin");
+                if (builtin.equals(parts.get(1))) {
+                    System.out.println(parts.get(1) + " is a shell builtin");
                     return true;
                 }
             }
 
-            File executable = findExecutable(parts[1]);
+            File executable = findExecutable(parts.get(1));
 
             if (executable != null) {
-                System.out.println(parts[1] + " is " + executable.getAbsolutePath());
+                System.out.println(parts.get(1) + " is " + executable.getAbsolutePath());
             } else {
-                System.out.println(parts[1] + ": not found");
+                System.out.println(parts.get(1) + ": not found");
             }
 
             return true;
@@ -139,7 +133,7 @@ public class Main {
 
         // External commands
         try {
-            executeExternal(parts);
+            executeExternal(parts.toArray(new String[0]));
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
