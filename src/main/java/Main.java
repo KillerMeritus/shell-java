@@ -1,5 +1,6 @@
-import java.io.File;
-import java.util.Scanner;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
 
 public class Main {
 
@@ -30,7 +31,8 @@ public class Main {
 
         String[] parts = input.split("\\s+");
         String command = parts[0];
-
+        String rest = String.join("",Arrays.copyOfRange(parts, 1, parts.length));
+    
         if (command.equals("exit")) {
             return false;
         }
@@ -58,6 +60,18 @@ public class Main {
             return true;
         }
 
+        // else if (Objects.equals(command, "cd")) {
+        //         File file = new File(result);
+        //         if (file.isDirectory() && file.isAbsolute()) cwd = file.getAbsolutePath();
+        //         else System.out.println("cd: " + result + ": No such file or directory");
+        if (command.equals("cd")) {
+            File file = new File(rest);
+            if (file.isDirectory() && file.isAbsolute()) cwd = file.getAbsolutePath();
+            else System.out.println("cd: " + rest + ": No such file or directory");
+            return true;
+        }
+
+
         System.out.println(command + ": command not found");
         return true;
     }
@@ -73,7 +87,7 @@ public class Main {
 
     public static String type(String command) {
 
-        String[] builtins = {"echo", "type", "exit","pwd"};
+        String[] builtins = {"echo", "type", "exit", "pwd","cd"};
 
         for (String builtin : builtins) {
             if (builtin.equals(command)) {
