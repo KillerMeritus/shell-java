@@ -58,14 +58,10 @@ public class Main {
         }
         
         if (command.equals("pwd")){
-            System.out.println(System.getProperty("user.dir"));
+            System.out.println(cwd.getAbsolutePath());
             return true;
         }
 
-        // else if (Objects.equals(command, "cd")) {
-        //         File file = new File(result);
-        //         if (file.isDirectory() && file.isAbsolute()) cwd = file.getAbsolutePath();
-        //         else System.out.println("cd: " + result + ": No such file or directory");
         if (command.equals("cd")) {
             if( parts.length < 2){
                 return true;
