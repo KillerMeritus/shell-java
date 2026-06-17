@@ -1,9 +1,11 @@
-import java.io.*;
-import java.nio.file.*;
-import java.util.*;
+import java.io.File;
+import java.util.Arrays;
+import java.util.Scanner;
 
 public class Main {
 
+
+    static File cwd = new File(System.getProperty("user.dir"));
     public static void main(String[] args) throws Exception {
         runShell();
     }
@@ -31,7 +33,7 @@ public class Main {
 
         String[] parts = input.split("\\s+");
         String command = parts[0];
-        String rest = String.join("",Arrays.copyOfRange(parts, 1, parts.length));
+        String rest = String.join(" ",Arrays.copyOfRange(parts, 1, parts.length));
     
         if (command.equals("exit")) {
             return false;
@@ -65,10 +67,32 @@ public class Main {
         //         if (file.isDirectory() && file.isAbsolute()) cwd = file.getAbsolutePath();
         //         else System.out.println("cd: " + result + ": No such file or directory");
         if (command.equals("cd")) {
-            File file = new File(rest);
-            if (file.isDirectory() && file.isAbsolute()) cwd = file.getAbsolutePath();
-            else System.out.println("cd: " + rest + ": No such file or directory");
+            if( parts.length < 2){
+                return true;
+            }
+
+            File target;
+            
+            if (rest.equals("~")){
+                target = new File(System.getProperty("user.home"));
+            }else{
+                target = new File(rest);
+
+                if(!target.isAbsolute()){
+                    target = new File(cwd, rest);
+                }
+            }
+            target = target.getCanonicalFile();
+
+            if (target.isDirectory()) {
+                cwd = target;
+            } else {
+                System.out.println("cd: " + rest + ": No such file or directory");
+
+            }
+            
             return true;
+
         }
 
 
