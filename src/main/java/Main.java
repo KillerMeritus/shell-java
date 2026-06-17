@@ -35,11 +35,19 @@ public class Main {
         ArrayList<String> parts = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
         boolean inSingle = false;
+        boolean inDouble = false;
 
         for (char c : input.toCharArray()) {
             if (c == '\'') {
                 inSingle = !inSingle;
-            } else if (c == ' ' && !inSingle) {
+    
+            }if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+                continue;
+            }
+
+            
+            else if (c == ' ' && !inSingle) {
                 if (cur.length() > 0) {
                     parts.add(cur.toString());
                     cur.setLength(0);
