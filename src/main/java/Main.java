@@ -38,22 +38,42 @@ public class Main {
         boolean inSingle = false;
         boolean inDouble = false;
 
-        for (char c : input.toCharArray()) {
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
 
+            // Backslash escaping (only outside quotes)
+            if (!inSingle && !inDouble && c == '\\') {
+                if (i + 1 < input.length()) {
+                    cur.append(input.charAt(++i));
+                }
+                continue;
+            }
+
+            // Single quotes
             if (c == '\'' && !inDouble) {
                 inSingle = !inSingle;
                 continue;
             }
 
+            // Double quotes
             if (c == '"' && !inSingle) {
                 inDouble = !inDouble;
                 continue;
             }
 
+            // Argument separator
             if (c == ' ' && !inSingle && !inDouble) {
                 if (cur.length() > 0) {
                     parts.add(cur.toString());
                     cur.setLength(0);
+                }
+
+                // Skip consecutive separator spaces
+                while (i + 1 < input.length()
+                        && input.charAt(i + 1) == ' '
+                        && !inSingle
+                        && !inDouble) {
+                    i++;
                 }
             } else {
                 cur.append(c);
@@ -63,10 +83,9 @@ public class Main {
         if (cur.length() > 0) {
             parts.add(cur.toString());
         }
-        
+
         String command = parts.get(0);
         String rest = String.join(" ", parts.subList(1, parts.size()));
-
         // Builtins
         if (command.equals("exit")) {
             return false;
