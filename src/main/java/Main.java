@@ -49,6 +49,26 @@ public class Main {
                 continue;
             }
 
+            // Backslash escaping inside double quotes
+            if (inDouble && c == '\\') {
+                if (i + 1 < input.length()) {
+                    char next = input.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        // \" -> "
+                        // \\ -> \
+                        cur.append(next);
+                        i++;
+                    } else {
+                        // Keep the backslash literally
+                        cur.append('\\');
+                    }
+                } else {
+                    cur.append('\\');
+                }
+                continue;
+            }
+
             // Single quotes
             if (c == '\'' && !inDouble) {
                 inSingle = !inSingle;
