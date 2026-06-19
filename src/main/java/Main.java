@@ -1,5 +1,7 @@
 import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -107,8 +109,22 @@ public class Main {
 
         String outputFile = null;
         String errorFile = null;
+        boolean appendOutput = false;
+
 
         for (int i = 0; i < parts.size(); i++) {
+            if ( parts.get(i).equals(">>") || parts.get(i).equals("1>>")){
+                outputFile = parts.get(i+1);
+                appendOutput = true;
+
+                parts.remove(i+1);
+                parts.remove(i);
+                i--;
+                continue;
+            }
+
+
+
             if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
                 outputFile = parts.get(i + 1);
 
@@ -149,7 +165,7 @@ public class Main {
                     file = new File(cwd, outputFile);
                 }
 
-                try (java.io.PrintWriter pw = new java.io.PrintWriter(file)) {
+                try (PrintWriter pw = new PrintWriter(new FileWriter(file, appendOutput))) {
                     pw.println(rest);
                 }
             }
@@ -235,7 +251,7 @@ public class Main {
 
         // External commands
         try {
-            executeExternal(parts.toArray(new String[0]), outputFile, errorFile);
+            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput ,errorFile);
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
@@ -243,7 +259,7 @@ public class Main {
         return true;
     }
 
-    public static void executeExternal(String[] args, String outputFile, String errorFile) throws Exception {
+    public static void executeExternal(String[] args, String outputFile, boolean appendOutput ,String errorFile) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
@@ -254,7 +270,11 @@ public class Main {
                 out = new File(cwd, outputFile);
             }
 
-            pb.redirectOutput(out);
+            if (appendOutput){
+                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(out));
+            }else{
+                pb.redirectOutput(out);
+            }
         }
 
         if (errorFile != null ){
