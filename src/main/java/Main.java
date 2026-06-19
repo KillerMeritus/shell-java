@@ -3,6 +3,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+
 public class Main {
 
     static File cwd = new File(System.getProperty("user.dir"));
@@ -104,6 +105,21 @@ public class Main {
             parts.add(cur.toString());
         }
 
+        String outputFile = null;
+
+        for (int i = 0; i < parts.size(); i++) {
+            if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
+                outputFile = parts.get(i + 1);
+
+                parts.remove(i + 1);
+                parts.remove(i);
+                break;
+            }
+        }
+
+
+
+
         String command = parts.get(0);
         String rest = String.join(" ", parts.subList(1, parts.size()));
         // Builtins
@@ -111,8 +127,19 @@ public class Main {
             return false;
         }
 
+
         if (command.equals("echo")) {
-            System.out.println(rest);
+
+            if (outputFile == null) {
+                System.out.println(rest);
+            } else {
+                File file = new File(cwd, outputFile);
+
+                try (java.io.PrintWriter pw = new java.io.PrintWriter(file)) {
+                    pw.println(rest);
+                }
+            }
+
             return true;
         }
 
@@ -183,7 +210,7 @@ public class Main {
 
         // External commands
         try {
-            executeExternal(parts.toArray(new String[0]));
+            executeExternal(parts.toArray(new String[0]), outputFile);
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
@@ -191,13 +218,20 @@ public class Main {
         return true;
     }
 
-    public static void executeExternal(String[] args) throws Exception {
+    public static void executeExternal(String[] args, String outputFile) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
+        if (outputFile != null) {
+            pb.redirectOutput(new File(cwd, outputFile));
+        }
+
         Process process = pb.start();
 
-        process.getInputStream().transferTo(System.out);
+        if (outputFile == null) {
+            process.getInputStream().transferTo(System.out);
+        }
+
         process.getErrorStream().transferTo(System.err);
 
         process.waitFor();
