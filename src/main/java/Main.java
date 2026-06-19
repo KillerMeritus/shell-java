@@ -106,6 +106,7 @@ public class Main {
         }
 
         String outputFile = null;
+        String errorFile = null;
 
         for (int i = 0; i < parts.size(); i++) {
             if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
@@ -114,6 +115,15 @@ public class Main {
                 parts.remove(i + 1);
                 parts.remove(i);
                 break;
+            }
+            
+            if (parts.get(i).equals("2>")) {
+                errorFile = parts.get(i+1);
+
+                parts.remove(i+1);
+                parts.remove(i);
+                i--;
+                continue;
             }
         }
 
@@ -214,7 +224,7 @@ public class Main {
 
         // External commands
         try {
-            executeExternal(parts.toArray(new String[0]), outputFile);
+            executeExternal(parts.toArray(new String[0]), outputFile, errorFile);
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
@@ -222,7 +232,7 @@ public class Main {
         return true;
     }
 
-    public static void executeExternal(String[] args, String outputFile) throws Exception {
+    public static void executeExternal(String[] args, String outputFile, String errorFile) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
@@ -236,13 +246,29 @@ public class Main {
             pb.redirectOutput(out);
         }
 
+        if (errorFile != null ){
+            File err = new File(errorFile);
+
+            if(!err.isAbsolute()){
+                err = new File(cwd, errorFile);
+            }
+
+            pb.redirectError(err);
+        }
+
+
+
+
         Process process = pb.start();
 
         if (outputFile == null) {
             process.getInputStream().transferTo(System.out);
         }
 
-        process.getErrorStream().transferTo(System.err);
+
+        if (errorFile == null) {
+            process.getErrorStream().transferTo(System.err);
+        }
 
         process.waitFor();
     }
