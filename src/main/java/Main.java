@@ -296,7 +296,7 @@ public class Main {
                 err = new File(cwd, errorFile);
             }
             if(appendError){
-                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(err));
+                pb.redirectError(ProcessBuilder.Redirect.appendTo(err));
             }else{
                 pb.redirectError(err);
             }
