@@ -223,19 +223,8 @@ public class Main {
     }
 
     public static void executeExternal(String[] args, String outputFile) throws Exception {
-        
-        File executable = findExecutable(args[0]);
+ 
 
-        if (executable == null) {
-            throw new IOException("Command not found");
-        }
-
-        args[0] = executable.getAbsolutePath();
-
-        
-        
-        
-        ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
         if (outputFile != null) {
@@ -246,7 +235,7 @@ public class Main {
             }
 
             pb.redirectOutput(out);
-            }
+        }
 
         Process process = pb.start();
 
