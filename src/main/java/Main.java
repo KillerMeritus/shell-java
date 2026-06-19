@@ -223,8 +223,7 @@ public class Main {
     }
 
     public static void executeExternal(String[] args, String outputFile) throws Exception {
- 
-
+        ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
         if (outputFile != null) {
