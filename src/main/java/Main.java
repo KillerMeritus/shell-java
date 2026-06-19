@@ -110,6 +110,7 @@ public class Main {
         String outputFile = null;
         String errorFile = null;
         boolean appendOutput = false;
+        boolean appendError = false;
 
 
         for (int i = 0; i < parts.size(); i++) {
@@ -130,7 +131,18 @@ public class Main {
 
                 parts.remove(i + 1);
                 parts.remove(i);
-                break;
+                i--;
+                continue;
+            }
+
+            if (parts.get(i).equals("2>>")) {
+                errorFile = parts.get(i+1);
+                appendError = true;
+
+                parts.remove(i+1);
+                parts.remove(i);
+                i--;
+                continue;
             }
             
             if (parts.get(i).equals("2>")) {
@@ -251,7 +263,7 @@ public class Main {
 
         // External commands
         try {
-            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput ,errorFile);
+            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput ,errorFile, appendError);
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
@@ -259,7 +271,7 @@ public class Main {
         return true;
     }
 
-    public static void executeExternal(String[] args, String outputFile, boolean appendOutput ,String errorFile) throws Exception {
+    public static void executeExternal(String[] args, String outputFile, boolean appendOutput ,String errorFile, boolean appendError) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
@@ -283,8 +295,11 @@ public class Main {
             if(!err.isAbsolute()){
                 err = new File(cwd, errorFile);
             }
-
-            pb.redirectError(err);
+            if(appendError){
+                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(err));
+            }else{
+                pb.redirectError(err);
+            }
         }
 
 
