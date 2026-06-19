@@ -133,7 +133,11 @@ public class Main {
             if (outputFile == null) {
                 System.out.println(rest);
             } else {
-                File file = new File(cwd, outputFile);
+                File file = new File(outputFile);
+
+                if (!file.isAbsolute()) {
+                    file = new File(cwd, outputFile);
+                }
 
                 try (java.io.PrintWriter pw = new java.io.PrintWriter(file)) {
                     pw.println(rest);
@@ -209,15 +213,10 @@ public class Main {
         }
 
         // External commands
-        // try {
-        //     executeExternal(parts.toArray(new String[0]), outputFile);
-        // } catch (IOException e) {
-        //     System.out.println(command + ": command not found");
-        // }
         try {
             executeExternal(parts.toArray(new String[0]), outputFile);
         } catch (IOException e) {
-            e.printStackTrace();
+            System.out.println(command + ": command not found");
         }
 
         return true;
@@ -240,8 +239,14 @@ public class Main {
         pb.directory(cwd);
 
         if (outputFile != null) {
-            pb.redirectOutput(new File(cwd, outputFile));
-        }
+            File out = new File(outputFile);
+
+            if (!out.isAbsolute()) {
+                out = new File(cwd, outputFile);
+            }
+
+            pb.redirectOutput(out);
+            }
 
         Process process = pb.start();
 
