@@ -209,10 +209,15 @@ public class Main {
         }
 
         // External commands
+        // try {
+        //     executeExternal(parts.toArray(new String[0]), outputFile);
+        // } catch (IOException e) {
+        //     System.out.println(command + ": command not found");
+        // }
         try {
             executeExternal(parts.toArray(new String[0]), outputFile);
         } catch (IOException e) {
-            System.out.println(command + ": command not found");
+            e.printStackTrace();
         }
 
         return true;
