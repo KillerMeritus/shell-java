@@ -154,6 +154,17 @@ public class Main {
                 }
             }
 
+            if (errorFile != null ){
+                File err = new File(errorFile);
+
+                if (!err.isAbsolute()) {
+                    err = new File(cwd, errorFile);
+                }
+
+                err.createNewFile();
+            }
+
+
             return true;
         }
 
