@@ -282,31 +282,55 @@ public class Main {
 
         // Jobs 
         if (command.equals("jobs")) {
-            int lastAlive = -1;
-            int secondLastAlive = -1;
+            int lastRunning = -1;
+            int secondLastRunning = -1;
 
             for (int i = 0; i < jobs.size(); i++) {
                 if (jobs.get(i).process.isAlive()) {
-                    secondLastAlive = lastAlive;
-                    lastAlive = i;
+                    secondLastRunning = lastRunning;
+                    lastRunning = i;
                 }
             }
+
+            ArrayList<Job> finished = new ArrayList<>();
 
             for (int i = 0; i < jobs.size(); i++) {
                 Job job = jobs.get(i);
-                if (!job.process.isAlive()) {
-                    continue;
-                }
 
-                char marker = ' ';
-                if (i == lastAlive) {
-                    marker = '+';
-                } else if (i == secondLastAlive) {
-                    marker = '-';
-                }
+                if (job.process.isAlive()) {
+                    char marker = ' ';
+                    if (i == lastRunning) {
+                        marker = '+';
+                    } else if (i == secondLastRunning) {
+                        marker = '-';
+                    }
 
-                System.out.printf("[%d]%c  %-24s%s &%n", job.jobNumber, marker, "Running", job.command);
+                    System.out.printf("[%d]%c  %-24s%s &%n",
+                            job.jobNumber,
+                            marker,
+                            "Running",
+                            job.command);
+                } else {
+                    job.process.waitFor();
+
+                    char marker = ' ';
+                    if (i == lastRunning) {
+                        marker = '+';
+                    } else if (i == secondLastRunning) {
+                        marker = '-';
+                    }
+
+                    System.out.printf("[%d]%c  %-24s%s%n",
+                            job.jobNumber,
+                            marker,
+                            "Done",
+                            job.command);
+
+                    finished.add(job);
+                }
             }
+
+            jobs.removeAll(finished);
             return true;
         }
         
