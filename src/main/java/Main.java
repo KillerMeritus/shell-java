@@ -9,6 +9,7 @@ import java.util.Scanner;
 public class Main {
 
     static File cwd = new File(System.getProperty("user.dir"));
+    static int nextJobNumber = 1;
 
     public static void main(String[] args) throws Exception {
         runShell();
@@ -155,8 +156,11 @@ public class Main {
             }
         }
 
-
-
+        boolean background = false;
+        if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+            background = true;
+            parts.remove(parts.size() - 1);
+        }
 
         String command = parts.get(0);
         String rest = String.join(" ", parts.subList(1, parts.size()));
@@ -268,7 +272,7 @@ public class Main {
         
         // External commands
         try {
-            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput ,errorFile, appendError);
+            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput, errorFile, appendError, background);
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
@@ -279,7 +283,7 @@ public class Main {
 
     }
 
-    public static void executeExternal(String[] args, String outputFile, boolean appendOutput ,String errorFile, boolean appendError) throws Exception {
+    public static void executeExternal(String[] args, String outputFile, boolean appendOutput, String errorFile, boolean appendError, boolean background) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
@@ -315,10 +319,14 @@ public class Main {
 
         Process process = pb.start();
 
+        if (background) {
+            System.out.println("[" + nextJobNumber++ + "] " + process.pid());
+            return;
+        }
+
         if (outputFile == null) {
             process.getInputStream().transferTo(System.out);
         }
-
 
         if (errorFile == null) {
             process.getErrorStream().transferTo(System.err);
