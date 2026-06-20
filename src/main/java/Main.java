@@ -286,22 +286,34 @@ public class Main {
             int lastJob = jobs.isEmpty() ? -1 : jobs.size() - 1;
             int secondLastJob = jobs.size() >= 2 ? jobs.size() - 2 : -1;
 
+            ArrayList<Job> finished = new ArrayList<>();
             for (int i = 0; i < jobs.size(); i++) {
                 Job job = jobs.get(i);
+
+                char marker = ' ';
+                if (i == lastJob) {
+                    marker = '+';
+                } else if (i == secondLastJob) {
+                    marker = '-';
+                }
+
                 if (job.process.isAlive()) {
-                    char marker = ' ';
-                    if (i == lastJob) {
-                        marker = '+';
-                    } else if (i == secondLastJob) {
-                        marker = '-';
-                    }
                     System.out.printf("[%d]%c  %-24s%s &%n",
                             job.jobNumber,
                             marker,
                             "Running",
                             job.command);
+                } else {
+                    job.process.waitFor();
+                    System.out.printf("[%d]%c  %-24s%s%n",
+                            job.jobNumber,
+                            marker,
+                            "Done",
+                            job.command);
+                    finished.add(job);
                 }
             }
+            jobs.removeAll(finished);
             return true;
         }
         
