@@ -281,11 +281,31 @@ public class Main {
         }
 
         // Jobs 
-        if (command.equals("jobs")){
-            for (Job job : jobs) {
-                if (job.process.isAlive()) {
-                    System.out.printf("[%d]+  %-24s%s &%n", job.jobNumber, "Running", job.command);
+        if (command.equals("jobs")) {
+            int lastAlive = -1;
+            int secondLastAlive = -1;
+
+            for (int i = 0; i < jobs.size(); i++) {
+                if (jobs.get(i).process.isAlive()) {
+                    secondLastAlive = lastAlive;
+                    lastAlive = i;
                 }
+            }
+
+            for (int i = 0; i < jobs.size(); i++) {
+                Job job = jobs.get(i);
+                if (!job.process.isAlive()) {
+                    continue;
+                }
+
+                char marker = ' ';
+                if (i == lastAlive) {
+                    marker = '+';
+                } else if (i == secondLastAlive) {
+                    marker = '-';
+                }
+
+                System.out.printf("[%d]%c  %-24s%s &%n", job.jobNumber, marker, "Running", job.command);
             }
             return true;
         }
