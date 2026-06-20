@@ -33,6 +33,7 @@ public class Main {
         Scanner sc = new Scanner(System.in);
 
         while (true) {
+            reapJobs();
             System.out.print("$ ");
             String input = sc.nextLine().trim();
 
@@ -282,14 +283,12 @@ public class Main {
 
         // Jobs 
         if (command.equals("jobs")) {
+            reapJobs();
             int lastJob = jobs.isEmpty() ? -1 : jobs.size() - 1;
             int secondLastJob = jobs.size() >= 2 ? jobs.size() - 2 : -1;
 
-            ArrayList<Job> finished = new ArrayList<>();
-
             for (int i = 0; i < jobs.size(); i++) {
                 Job job = jobs.get(i);
-
                 if (job.process.isAlive()) {
                     char marker = ' ';
                     if (i == lastJob) {
@@ -297,33 +296,13 @@ public class Main {
                     } else if (i == secondLastJob) {
                         marker = '-';
                     }
-
                     System.out.printf("[%d]%c  %-24s%s &%n",
                             job.jobNumber,
                             marker,
                             "Running",
                             job.command);
-                } else {
-                    job.process.waitFor();
-
-                    char marker = ' ';
-                    if (i == lastJob) {
-                        marker = '+';
-                    } else if (i == secondLastJob) {
-                        marker = '-';
-                    }
-
-                    System.out.printf("[%d]%c  %-24s%s%n",
-                            job.jobNumber,
-                            marker,
-                            "Done",
-                            job.command);
-
-                    finished.add(job);
                 }
             }
-
-            jobs.removeAll(finished);
             return true;
         }
         
@@ -418,3 +397,30 @@ public class Main {
         return null;
     }
 }
+    static void reapJobs() throws Exception {
+        int lastJob = jobs.isEmpty() ? -1 : jobs.size() - 1;
+        int secondLastJob = jobs.size() >= 2 ? jobs.size() - 2 : -1;
+
+        ArrayList<Job> finished = new ArrayList<>();
+
+        for (int i = 0; i < jobs.size(); i++) {
+            Job job = jobs.get(i);
+            if (!job.process.isAlive()) {
+                job.process.waitFor();
+
+                char marker = ' ';
+                if (i == lastJob) marker = '+';
+                else if (i == secondLastJob) marker = '-';
+
+                System.out.printf("[%d]%c  %-24s%s%n",
+                        job.jobNumber,
+                        marker,
+                        "Done",
+                        job.command);
+
+                finished.add(job);
+            }
+        }
+
+        jobs.removeAll(finished);
+    }
