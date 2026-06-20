@@ -282,15 +282,8 @@ public class Main {
 
         // Jobs 
         if (command.equals("jobs")) {
-            int lastRunning = -1;
-            int secondLastRunning = -1;
-
-            for (int i = 0; i < jobs.size(); i++) {
-                if (jobs.get(i).process.isAlive()) {
-                    secondLastRunning = lastRunning;
-                    lastRunning = i;
-                }
-            }
+            int lastJob = jobs.isEmpty() ? -1 : jobs.size() - 1;
+            int secondLastJob = jobs.size() >= 2 ? jobs.size() - 2 : -1;
 
             ArrayList<Job> finished = new ArrayList<>();
 
@@ -299,9 +292,9 @@ public class Main {
 
                 if (job.process.isAlive()) {
                     char marker = ' ';
-                    if (i == lastRunning) {
+                    if (i == lastJob) {
                         marker = '+';
-                    } else if (i == secondLastRunning) {
+                    } else if (i == secondLastJob) {
                         marker = '-';
                     }
 
@@ -314,9 +307,9 @@ public class Main {
                     job.process.waitFor();
 
                     char marker = ' ';
-                    if (i == lastRunning) {
+                    if (i == lastJob) {
                         marker = '+';
-                    } else if (i == secondLastRunning) {
+                    } else if (i == secondLastJob) {
                         marker = '-';
                     }
 
