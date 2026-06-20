@@ -321,6 +321,7 @@ public class Main {
             if (outputFile == null) {
                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
             }
+            
             if (errorFile == null) {
                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
             }
