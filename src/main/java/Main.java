@@ -396,7 +396,6 @@ public class Main {
 
         return null;
     }
-}
     static void reapJobs() throws Exception {
         int lastJob = jobs.isEmpty() ? -1 : jobs.size() - 1;
         int secondLastJob = jobs.size() >= 2 ? jobs.size() - 2 : -1;
@@ -424,3 +423,4 @@ public class Main {
 
         jobs.removeAll(finished);
     }
+}
