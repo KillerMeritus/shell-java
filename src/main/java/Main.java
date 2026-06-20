@@ -261,6 +261,11 @@ public class Main {
             return true;
         }
 
+        // Jobs 
+        if (command.equals("jobs")){
+            return true;
+        }
+        
         // External commands
         try {
             executeExternal(parts.toArray(new String[0]), outputFile, appendOutput ,errorFile, appendError);
@@ -271,10 +276,6 @@ public class Main {
         return true;
 
 
-        // Jobs 
-        if (command.equals("jobs")){
-            return true;
-        }
 
     }
 
