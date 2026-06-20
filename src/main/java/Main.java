@@ -283,7 +283,6 @@ public class Main {
 
         // Jobs 
         if (command.equals("jobs")) {
-            reapJobs();
             int lastJob = jobs.isEmpty() ? -1 : jobs.size() - 1;
             int secondLastJob = jobs.size() >= 2 ? jobs.size() - 2 : -1;
 
