@@ -170,13 +170,12 @@ public class Main {
             }
         }
 
-        String originalCommand = String.join(" ", parts);
         boolean background = false;
         if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
             background = true;
-            
             parts.remove(parts.size() - 1);
         }
+        String originalCommand = String.join(" ", parts);
 
         String command = parts.get(0);
         String rest = String.join(" ", parts.subList(1, parts.size()));
