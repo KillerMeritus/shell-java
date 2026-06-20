@@ -317,6 +317,14 @@ public class Main {
 
 
 
+        if (background) {
+            if (outputFile == null) {
+                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            }
+            if (errorFile == null) {
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+            }
+        }
         Process process = pb.start();
 
         if (background) {
