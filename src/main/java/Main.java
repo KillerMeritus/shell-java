@@ -241,7 +241,7 @@ public class Main {
                 return true;
             }
 
-            String[] builtins = {"echo", "type", "exit", "pwd", "cd"};
+            String[] builtins = {"echo", "type", "exit", "pwd", "cd","jobs"};
 
             for (String builtin : builtins) {
                 if (builtin.equals(parts.get(1))) {
@@ -269,6 +269,13 @@ public class Main {
         }
 
         return true;
+
+
+        // Jobs 
+        if (command.equals("jobs")){
+            return true;
+        }
+
     }
 
     public static void executeExternal(String[] args, String outputFile, boolean appendOutput ,String errorFile, boolean appendError) throws Exception {
