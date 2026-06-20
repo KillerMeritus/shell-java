@@ -375,8 +375,16 @@ public class Main {
         Process process = pb.start();
 
         if (background) {
-            System.out.println("[" + nextJobNumber++ + "] " + process.pid());
-            jobs.add(new Job(nextJobNumber - 1, process, originalCommand));
+            int jobNumber;
+            if (jobs.isEmpty()) {
+                jobNumber = 1;
+            } else {
+                jobNumber = jobs.get(jobs.size() - 1).jobNumber + 1;
+            }
+
+            System.out.println("[" + jobNumber + "] " + process.pid());
+            jobs.add(new Job(jobNumber, process, originalCommand));
+            nextJobNumber = jobNumber + 1;
             return;
         }
 
