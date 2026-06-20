@@ -11,6 +11,20 @@ public class Main {
     static File cwd = new File(System.getProperty("user.dir"));
     static int nextJobNumber = 1;
 
+    static class Job {
+        int jobNumber;
+        Process process;
+        String command;
+
+        Job(int jobNumber, Process process, String command) {
+            this.jobNumber = jobNumber;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
+    static ArrayList<Job> jobs = new ArrayList<>();
+
     public static void main(String[] args) throws Exception {
         runShell();
     }
@@ -156,9 +170,11 @@ public class Main {
             }
         }
 
+        String originalCommand = String.join(" ", parts);
         boolean background = false;
         if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
             background = true;
+            
             parts.remove(parts.size() - 1);
         }
 
@@ -267,12 +283,17 @@ public class Main {
 
         // Jobs 
         if (command.equals("jobs")){
+            for (Job job : jobs) {
+                if (job.process.isAlive()) {
+                    System.out.printf("[%d]+  %-24s%s &%n", job.jobNumber, "Running", job.command);
+                }
+            }
             return true;
         }
         
         // External commands
         try {
-            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput, errorFile, appendError, background);
+            executeExternal(parts.toArray(new String[0]), outputFile, appendOutput, errorFile, appendError, background, originalCommand);
         } catch (IOException e) {
             System.out.println(command + ": command not found");
         }
@@ -282,8 +303,7 @@ public class Main {
 
 
     }
-
-    public static void executeExternal(String[] args, String outputFile, boolean appendOutput, String errorFile, boolean appendError, boolean background) throws Exception {
+    public static void executeExternal(String[] args, String outputFile, boolean appendOutput, String errorFile, boolean appendError, boolean background, String originalCommand) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(args);
         pb.directory(cwd);
 
@@ -330,6 +350,7 @@ public class Main {
 
         if (background) {
             System.out.println("[" + nextJobNumber++ + "] " + process.pid());
+            jobs.add(new Job(nextJobNumber - 1, process, originalCommand));
             return;
         }
 
