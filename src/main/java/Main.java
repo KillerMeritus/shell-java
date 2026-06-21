@@ -45,12 +45,7 @@ public class Main {
         sc.close();
     }
 
-    public static boolean handleCommand(String input) throws Exception {
-
-        if (input.isEmpty()) {
-            return true;
-        }
-
+    static ArrayList<String> parseArguments(String input) {
         ArrayList<String> parts = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
 
@@ -122,6 +117,36 @@ public class Main {
         if (cur.length() > 0) {
             parts.add(cur.toString());
         }
+        return parts;
+    }
+
+    public static boolean handleCommand(String input) throws Exception {
+
+        if (input.isEmpty()) {
+            return true;
+        }
+
+        // Detect unquoted pipe and handle pipeline
+        boolean inSingle = false;
+        boolean inDouble = false;
+        int pipeIndex = -1;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c == '\'' && !inDouble) {
+                inSingle = !inSingle;
+            } else if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+            } else if (c == '|' && !inSingle && !inDouble) {
+                pipeIndex = i;
+                break;
+            }
+        }
+        if (pipeIndex != -1) {
+            executePipeline(input);
+            return true;
+        }
+
+        ArrayList<String> parts = parseArguments(input);
 
         String outputFile = null;
         String errorFile = null;
@@ -441,5 +466,80 @@ public class Main {
         }
 
         jobs.removeAll(finished);
+    }
+
+    public static void executePipeline(String input) throws Exception {
+        // Find first unquoted pipe
+        boolean inSingle = false;
+        boolean inDouble = false;
+        int pipeIndex = -1;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c == '\'' && !inDouble) {
+                inSingle = !inSingle;
+            } else if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+            } else if (c == '|' && !inSingle && !inDouble) {
+                pipeIndex = i;
+                break;
+            }
+        }
+        if (pipeIndex == -1) {
+            // No pipe found, just return
+            return;
+        }
+
+        String leftCmd = input.substring(0, pipeIndex).trim();
+        String rightCmd = input.substring(pipeIndex + 1).trim();
+
+        ArrayList<String> leftArgs = parseArguments(leftCmd);
+        ArrayList<String> rightArgs = parseArguments(rightCmd);
+
+        ProcessBuilder leftPb = new ProcessBuilder(leftArgs);
+        leftPb.directory(cwd);
+
+        ProcessBuilder rightPb = new ProcessBuilder(rightArgs);
+        rightPb.directory(cwd);
+
+        Process left = leftPb.start();
+        Process right = rightPb.start();
+
+        Thread leftToRight = new Thread(() -> {
+            try {
+                left.getInputStream().transferTo(right.getOutputStream());
+                right.getOutputStream().close();
+            } catch (IOException e) {
+                // Ignore
+            }
+        });
+
+        Thread leftErrToErr = new Thread(() -> {
+            try {
+                left.getErrorStream().transferTo(System.err);
+            } catch (IOException e) {
+                // Ignore
+            }
+        });
+
+        Thread rightErrToErr = new Thread(() -> {
+            try {
+                right.getErrorStream().transferTo(System.err);
+            } catch (IOException e) {
+                // Ignore
+            }
+        });
+
+        leftToRight.start();
+        leftErrToErr.start();
+        rightErrToErr.start();
+
+        right.getInputStream().transferTo(System.out);
+
+        left.waitFor();
+        right.waitFor();
+
+        leftToRight.join();
+        leftErrToErr.join();
+        rightErrToErr.join();
     }
 }
