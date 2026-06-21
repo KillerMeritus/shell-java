@@ -506,7 +506,12 @@ public class Main {
 
         Thread leftToRight = new Thread(() -> {
             try {
-                left.getInputStream().transferTo(right.getOutputStream());
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = left.getInputStream().read(buffer)) != -1) {
+                    right.getOutputStream().write(buffer, 0, n);
+                    right.getOutputStream().flush();
+                }
                 right.getOutputStream().close();
             } catch (IOException e) {
                 // Ignore
@@ -534,6 +539,7 @@ public class Main {
         rightErrToErr.start();
 
         right.getInputStream().transferTo(System.out);
+        System.out.flush();
 
         left.waitFor();
         right.waitFor();
