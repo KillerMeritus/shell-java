@@ -589,16 +589,19 @@ public class Main {
                 // If destination is builtin (ByteArrayInputStream), do not create a forwarding thread
                 continue;
             }
+            // Fix lambda capture by using final variables
+            final java.io.InputStream inputStream = srcStream;
+            final java.io.OutputStream outputStream = dstStream;
             // Create forwarding thread
             Thread t = new Thread(() -> {
                 try {
                     byte[] buf = new byte[8192];
                     int n;
-                    while ((n = srcStream.read(buf)) != -1) {
-                        dstStream.write(buf, 0, n);
-                        dstStream.flush();
+                    while ((n = inputStream.read(buf)) != -1) {
+                        outputStream.write(buf, 0, n);
+                        outputStream.flush();
                     }
-                    dstStream.close();
+                    outputStream.close();
                 } catch (IOException e) {
                     // Ignore
                 }
