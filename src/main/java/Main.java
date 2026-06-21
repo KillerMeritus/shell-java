@@ -1,3 +1,13 @@
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.Scanner;
+
+
+public class Main {
+
     // Helper: Check if command is a shell builtin
     static boolean isBuiltin(String cmd) {
         return cmd.equals("echo") ||
@@ -41,15 +51,6 @@
         }
         // Ignore InputStream; do not read from it.
     }
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.ArrayList;
-import java.util.Scanner;
-
-
-public class Main {
 
     static File cwd = new File(System.getProperty("user.dir"));
     static int nextJobNumber = 1;
