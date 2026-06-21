@@ -513,121 +513,137 @@ public class Main {
     }
 
     public static void executePipeline(String input) throws Exception {
-        // Find first unquoted pipe
+        // 1. Split input into pipeline segments by scanning for unquoted |
+        ArrayList<String> segments = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
         boolean inSingle = false;
         boolean inDouble = false;
-        int pipeIndex = -1;
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
             if (c == '\'' && !inDouble) {
                 inSingle = !inSingle;
+                cur.append(c);
             } else if (c == '"' && !inSingle) {
                 inDouble = !inDouble;
+                cur.append(c);
             } else if (c == '|' && !inSingle && !inDouble) {
-                pipeIndex = i;
-                break;
+                segments.add(cur.toString().trim());
+                cur.setLength(0);
+            } else {
+                cur.append(c);
             }
         }
-        if (pipeIndex == -1) {
-            // No pipe found, just return
+        if (cur.length() > 0) {
+            segments.add(cur.toString().trim());
+        }
+        if (segments.size() < 2) {
+            // Not a valid pipeline, just return
             return;
         }
 
-        String leftCmd = input.substring(0, pipeIndex).trim();
-        String rightCmd = input.substring(pipeIndex + 1).trim();
-
-        ArrayList<String> leftArgs = parseArguments(leftCmd);
-        ArrayList<String> rightArgs = parseArguments(rightCmd);
-
-        boolean leftIsBuiltin = !leftArgs.isEmpty() && isBuiltin(leftArgs.get(0));
-        boolean rightIsBuiltin = !rightArgs.isEmpty() && isBuiltin(rightArgs.get(0));
-
-        // Case A: left builtin, right external
-        if (leftIsBuiltin && !rightIsBuiltin) {
-            // Run left builtin into buffer
-            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
-            runBuiltin(leftArgs, null, buf);
-            // Start right external process
-            ProcessBuilder rightPb = new ProcessBuilder(rightArgs);
-            rightPb.directory(cwd);
-            Process right = rightPb.start();
-            // Write buffer to right's stdin
-            right.getOutputStream().write(buf.toByteArray());
-            right.getOutputStream().close();
-            // Output
-            right.getInputStream().transferTo(System.out);
-            right.getErrorStream().transferTo(System.err);
-            right.waitFor();
-            return;
+        // 2. Parse each segment using parseArguments(...)
+        ArrayList<ArrayList<String>> commands = new ArrayList<>();
+        for (String seg : segments) {
+            commands.add(parseArguments(seg));
         }
-        // Case B: left external, right builtin
-        if (!leftIsBuiltin && rightIsBuiltin) {
-            // Start left external process
-            ProcessBuilder leftPb = new ProcessBuilder(leftArgs);
-            leftPb.directory(cwd);
-            Process left = leftPb.start();
-            // Drain left's stdout in background so it doesn't block
-            Thread drainThread = new Thread(() -> {
+
+        // 3. Build a List<Object> where each element is either a Process or ByteArrayInputStream
+        ArrayList<Object> stages = new ArrayList<>();
+        for (int i = 0; i < commands.size(); i++) {
+            ArrayList<String> args = commands.get(i);
+            if (args.isEmpty()) {
+                // skip empty stage
+                stages.add(new java.io.ByteArrayInputStream(new byte[0]));
+                continue;
+            }
+            if (isBuiltin(args.get(0))) {
+                // Run builtin into a ByteArrayOutputStream
+                java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                // For all but the first stage, pass null as input (builtins ignore input), except for the first stage, also null.
+                // Actually, for builtins we do not pipe input, so always null.
+                runBuiltin(args, null, buf);
+                stages.add(new java.io.ByteArrayInputStream(buf.toByteArray()));
+            } else {
+                ProcessBuilder pb = new ProcessBuilder(args);
+                pb.directory(cwd);
+                Process proc = pb.start();
+                stages.add(proc);
+            }
+        }
+
+        // 4. Connect consecutive stages by creating a forwarding thread for every adjacent pair
+        ArrayList<Thread> forwardThreads = new ArrayList<>();
+        for (int i = 0; i < stages.size() - 1; i++) {
+            Object src = stages.get(i);
+            Object dst = stages.get(i + 1);
+            java.io.InputStream srcStream = null;
+            java.io.OutputStream dstStream = null;
+            if (src instanceof Process) {
+                srcStream = ((Process) src).getInputStream();
+            } else if (src instanceof java.io.ByteArrayInputStream) {
+                srcStream = (java.io.ByteArrayInputStream) src;
+            }
+            if (dst instanceof Process) {
+                dstStream = ((Process) dst).getOutputStream();
+            } else {
+                // If destination is builtin (ByteArrayInputStream), do not create a forwarding thread
+                continue;
+            }
+            // Create forwarding thread
+            Thread t = new Thread(() -> {
                 try {
-                    left.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
-                } catch (IOException e) {}
-            });
-            drainThread.start();
-            // Run right builtin, reading from left's stdout
-            runBuiltin(rightArgs, left.getInputStream(), System.out);
-            // Transfer left's stderr
-            left.getErrorStream().transferTo(System.err);
-            left.waitFor();
-            drainThread.join();
-            return;
-        }
-        // Case C: both external
-        if (!leftIsBuiltin && !rightIsBuiltin) {
-            ProcessBuilder leftPb = new ProcessBuilder(leftArgs);
-            leftPb.directory(cwd);
-            ProcessBuilder rightPb = new ProcessBuilder(rightArgs);
-            rightPb.directory(cwd);
-            Process left = leftPb.start();
-            Process right = rightPb.start();
-            Thread leftToRight = new Thread(() -> {
-                try {
-                    byte[] buffer = new byte[8192];
+                    byte[] buf = new byte[8192];
                     int n;
-                    while ((n = left.getInputStream().read(buffer)) != -1) {
-                        right.getOutputStream().write(buffer, 0, n);
-                        right.getOutputStream().flush();
+                    while ((n = srcStream.read(buf)) != -1) {
+                        dstStream.write(buf, 0, n);
+                        dstStream.flush();
                     }
-                    right.getOutputStream().close();
+                    dstStream.close();
                 } catch (IOException e) {
                     // Ignore
                 }
             });
-            Thread leftErrToErr = new Thread(() -> {
-                try {
-                    left.getErrorStream().transferTo(System.err);
-                } catch (IOException e) {
-                    // Ignore
-                }
-            });
-            Thread rightErrToErr = new Thread(() -> {
-                try {
-                    right.getErrorStream().transferTo(System.err);
-                } catch (IOException e) {
-                    // Ignore
-                }
-            });
-            leftToRight.start();
-            leftErrToErr.start();
-            rightErrToErr.start();
-            right.getInputStream().transferTo(System.out);
-            System.out.flush();
-            left.waitFor();
-            right.waitFor();
-            leftToRight.join();
-            leftErrToErr.join();
-            rightErrToErr.join();
-            return;
+            t.start();
+            forwardThreads.add(t);
         }
-        // If both are builtins: not implemented (not required at this stage)
+
+        // 5. For every external process, start a thread to forward stderr to System.err
+        ArrayList<Thread> errorThreads = new ArrayList<>();
+        for (Object obj : stages) {
+            if (obj instanceof Process) {
+                Process proc = (Process) obj;
+                Thread errThread = new Thread(() -> {
+                    try {
+                        proc.getErrorStream().transferTo(System.err);
+                    } catch (IOException e) {
+                        // Ignore
+                    }
+                });
+                errThread.start();
+                errorThreads.add(errThread);
+            }
+        }
+
+        // 6. For the final stage: transfer its output to System.out
+        Object last = stages.get(stages.size() - 1);
+        if (last instanceof Process) {
+            ((Process) last).getInputStream().transferTo(System.out);
+        } else if (last instanceof java.io.ByteArrayInputStream) {
+            ((java.io.ByteArrayInputStream) last).transferTo(System.out);
+        }
+        System.out.flush();
+
+        // 7. Wait for every process and join every forwarding/error thread before returning
+        for (Object obj : stages) {
+            if (obj instanceof Process) {
+                ((Process) obj).waitFor();
+            }
+        }
+        for (Thread t : forwardThreads) {
+            t.join();
+        }
+        for (Thread t : errorThreads) {
+            t.join();
+        }
     }
 }
