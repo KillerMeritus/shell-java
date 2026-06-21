@@ -1,3 +1,46 @@
+    // Helper: Check if command is a shell builtin
+    static boolean isBuiltin(String cmd) {
+        return cmd.equals("echo") ||
+               cmd.equals("pwd") ||
+               cmd.equals("type") ||
+               cmd.equals("cd") ||
+               cmd.equals("exit") ||
+               cmd.equals("jobs");
+    }
+
+    // Helper: Run pipeline-safe builtins (echo, pwd, type)
+    static void runBuiltin(ArrayList<String> parts, java.io.InputStream in, java.io.OutputStream out) throws Exception {
+        if (parts.isEmpty()) return;
+        String command = parts.get(0);
+        if (command.equals("echo")) {
+            String s = String.join(" ", parts.subList(1, parts.size()));
+            out.write(s.getBytes());
+            out.write('\n');
+            out.flush();
+        } else if (command.equals("pwd")) {
+            out.write((cwd.getAbsolutePath() + "\n").getBytes());
+            out.flush();
+        } else if (command.equals("type")) {
+            if (parts.size() < 2) return;
+            String target = parts.get(1);
+            String[] builtins = {"echo", "type", "exit", "pwd", "cd", "jobs"};
+            for (String builtin : builtins) {
+                if (builtin.equals(target)) {
+                    out.write((target + " is a shell builtin\n").getBytes());
+                    out.flush();
+                    return;
+                }
+            }
+            File executable = findExecutable(target);
+            if (executable != null) {
+                out.write((target + " is " + executable.getAbsolutePath() + "\n").getBytes());
+            } else {
+                out.write((target + ": not found\n").getBytes());
+            }
+            out.flush();
+        }
+        // Ignore InputStream; do not read from it.
+    }
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -495,57 +538,95 @@ public class Main {
         ArrayList<String> leftArgs = parseArguments(leftCmd);
         ArrayList<String> rightArgs = parseArguments(rightCmd);
 
-        ProcessBuilder leftPb = new ProcessBuilder(leftArgs);
-        leftPb.directory(cwd);
+        boolean leftIsBuiltin = !leftArgs.isEmpty() && isBuiltin(leftArgs.get(0));
+        boolean rightIsBuiltin = !rightArgs.isEmpty() && isBuiltin(rightArgs.get(0));
 
-        ProcessBuilder rightPb = new ProcessBuilder(rightArgs);
-        rightPb.directory(cwd);
-
-        Process left = leftPb.start();
-        Process right = rightPb.start();
-
-        Thread leftToRight = new Thread(() -> {
-            try {
-                byte[] buffer = new byte[8192];
-                int n;
-                while ((n = left.getInputStream().read(buffer)) != -1) {
-                    right.getOutputStream().write(buffer, 0, n);
-                    right.getOutputStream().flush();
+        // Case A: left builtin, right external
+        if (leftIsBuiltin && !rightIsBuiltin) {
+            // Run left builtin into buffer
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            runBuiltin(leftArgs, null, buf);
+            // Start right external process
+            ProcessBuilder rightPb = new ProcessBuilder(rightArgs);
+            rightPb.directory(cwd);
+            Process right = rightPb.start();
+            // Write buffer to right's stdin
+            right.getOutputStream().write(buf.toByteArray());
+            right.getOutputStream().close();
+            // Output
+            right.getInputStream().transferTo(System.out);
+            right.getErrorStream().transferTo(System.err);
+            right.waitFor();
+            return;
+        }
+        // Case B: left external, right builtin
+        if (!leftIsBuiltin && rightIsBuiltin) {
+            // Start left external process
+            ProcessBuilder leftPb = new ProcessBuilder(leftArgs);
+            leftPb.directory(cwd);
+            Process left = leftPb.start();
+            // Drain left's stdout in background so it doesn't block
+            Thread drainThread = new Thread(() -> {
+                try {
+                    left.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
+                } catch (IOException e) {}
+            });
+            drainThread.start();
+            // Run right builtin, reading from left's stdout
+            runBuiltin(rightArgs, left.getInputStream(), System.out);
+            // Transfer left's stderr
+            left.getErrorStream().transferTo(System.err);
+            left.waitFor();
+            drainThread.join();
+            return;
+        }
+        // Case C: both external
+        if (!leftIsBuiltin && !rightIsBuiltin) {
+            ProcessBuilder leftPb = new ProcessBuilder(leftArgs);
+            leftPb.directory(cwd);
+            ProcessBuilder rightPb = new ProcessBuilder(rightArgs);
+            rightPb.directory(cwd);
+            Process left = leftPb.start();
+            Process right = rightPb.start();
+            Thread leftToRight = new Thread(() -> {
+                try {
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = left.getInputStream().read(buffer)) != -1) {
+                        right.getOutputStream().write(buffer, 0, n);
+                        right.getOutputStream().flush();
+                    }
+                    right.getOutputStream().close();
+                } catch (IOException e) {
+                    // Ignore
                 }
-                right.getOutputStream().close();
-            } catch (IOException e) {
-                // Ignore
-            }
-        });
-
-        Thread leftErrToErr = new Thread(() -> {
-            try {
-                left.getErrorStream().transferTo(System.err);
-            } catch (IOException e) {
-                // Ignore
-            }
-        });
-
-        Thread rightErrToErr = new Thread(() -> {
-            try {
-                right.getErrorStream().transferTo(System.err);
-            } catch (IOException e) {
-                // Ignore
-            }
-        });
-
-        leftToRight.start();
-        leftErrToErr.start();
-        rightErrToErr.start();
-
-        right.getInputStream().transferTo(System.out);
-        System.out.flush();
-
-        left.waitFor();
-        right.waitFor();
-
-        leftToRight.join();
-        leftErrToErr.join();
-        rightErrToErr.join();
+            });
+            Thread leftErrToErr = new Thread(() -> {
+                try {
+                    left.getErrorStream().transferTo(System.err);
+                } catch (IOException e) {
+                    // Ignore
+                }
+            });
+            Thread rightErrToErr = new Thread(() -> {
+                try {
+                    right.getErrorStream().transferTo(System.err);
+                } catch (IOException e) {
+                    // Ignore
+                }
+            });
+            leftToRight.start();
+            leftErrToErr.start();
+            rightErrToErr.start();
+            right.getInputStream().transferTo(System.out);
+            System.out.flush();
+            left.waitFor();
+            right.waitFor();
+            leftToRight.join();
+            leftErrToErr.join();
+            rightErrToErr.join();
+            return;
+        }
+        // If both are builtins: not implemented (not required at this stage)
     }
 }
