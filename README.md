@@ -1,34 +1,182 @@
-[![progress-banner](https://backend.codecrafters.io/progress/shell/3aa86c69-f1e7-4634-a5bc-234ade1f08c8)](https://app.codecrafters.io/users/KillerMeritus?r=2qF)
+# 🐚 Java Shell | Codecrafters Challenge
 
-This is a starting point for Java solutions to the
-["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
+A Unix-like command-line shell built in **Java** as part of the **Codecrafters Shell Challenge**. The project recreates the core functionality of a real shell by implementing features incrementally, providing hands-on experience with process management, command parsing, pipes, redirections, and built-in commands.
 
-In this challenge, you'll build your own POSIX compliant shell that's capable of
-interpreting shell commands, running external programs and builtin commands like
-cd, pwd, echo and more. Along the way, you'll learn about shell command parsing,
-REPLs, builtin commands, and more.
+> **Status:** Completed major Codecrafters Shell milestones 🚀
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+---
 
-# Passing the first stage
+## 📸 Demo
 
-The entry point for your `shell` implementation is in `src/main/java/Main.java`.
-Study and uncomment the relevant code, then run the command below to execute the
-tests on our servers:
+> Replace the image/link below with your own.
 
-```sh
-codecrafters submit
+[🎥 Watch Demo](https://www.loom.com/share/0df28d0521504cac85128895d81e194e)
+
+---
+
+## ✨ Features
+
+### Built-in Commands
+- `echo`
+- `pwd`
+- `cd`
+- `type`
+- `exit`
+
+### External Commands
+- Execute system commands using Java's `ProcessBuilder`
+
+### Command Parsing
+- Tokenization
+- Single quotes (`'`)
+- Double quotes (`"`)
+- Escape characters (`\`)
+
+### I/O Redirection
+- `>`
+- `>>`
+- `2>`
+- `2>>`
+
+### Pipelines
+- Single and multi-stage pipelines (`|`)
+
+### Background Jobs
+- Run commands using `&`
+- Job tracking
+
+### Error Handling
+- Invalid commands
+- Missing files
+- Invalid directories
+- Process failures
+
+---
+
+## 🛠️ Tech Stack
+
+- Java
+- ProcessBuilder API
+- Java NIO
+- Java Collections Framework
+- Object-Oriented Programming
+
+---
+
+## 📂 Project Structure
+
+```
+.
+├── src/
+│   ├── Main.java
+│   ├── Shell.java
+│   ├── Parser.java
+│   ├── Builtins.java
+│   ├── Pipeline.java
+│   ├── Jobs.java
+│   └── ...
+├── codecrafters.yml
+├── your_program.sh
+└── README.md
 ```
 
-Time to move on to the next stage!
+---
 
-# Stage 2 & beyond
+## 🚀 Getting Started
 
-Note: This section is for stages 2 and beyond.
+### Clone the repository
 
-1. Ensure you have `mvn` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main/java/Main.java`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+```bash
+git clone https://github.com/<your-username>/shell-java.git
+cd shell-java
+```
+
+### Run the shell
+
+```bash
+./your_program.sh
+```
+
+Or execute the Java program directly depending on your setup.
+
+---
+
+## 💻 Example Usage
+
+```bash
+$ pwd
+/home/vivek
+
+$ echo Hello World
+Hello World
+
+$ type echo
+echo is a shell builtin
+
+$ ls
+
+$ ls | grep java
+
+$ cat input.txt > output.txt
+
+$ sleep 10 &
+```
+
+---
+
+## 🧠 Key Concepts Learned
+
+- Building an interactive command-line application
+- Process creation using `ProcessBuilder`
+- Parsing shell commands
+- Handling quoted strings and escape sequences
+- Standard input/output/error redirection
+- File operations using Java NIO
+- Pipeline execution
+- Background process management
+- Writing modular and maintainable Java code
+
+---
+
+## 📈 Challenge Progress
+
+- ✅ Interactive Prompt
+- ✅ Execute External Commands
+- ✅ Built-in Commands
+- ✅ Command Parsing
+- ✅ Quote Handling
+- ✅ Escape Sequences
+- ✅ Output Redirection
+- ✅ Error Redirection
+- ✅ Pipelines
+- ✅ Background Jobs
+- ✅ Job Management
+
+---
+
+## 🎯 About This Project
+
+This project was developed while completing the **Codecrafters Shell Challenge**, where each feature is implemented incrementally through automated tests. The goal is to understand how real Unix shells work internally by building one from scratch.
+
+---
+
+## 🤝 Contributing
+
+Contributions, suggestions, and improvements are always welcome.
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Open a Pull Request
+
+---
+
+## 📜 License
+
+This project is licensed under the MIT License.
+
+---
+
+## ⭐ If you found this project useful
+
+Give it a ⭐ on GitHub!
