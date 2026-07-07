@@ -4,15 +4,6 @@ A Unix-like command-line shell built in **Java** as part of the **Codecrafters S
 
 > **Status:** Completed major Codecrafters Shell milestones 🚀
 
----
-
-## 📸 Demo
-
-> Replace the image/link below with your own.
-
-[🎥 Watch Demo](https://www.loom.com/share/0df28d0521504cac85128895d81e194e)
-
----
 
 ## ✨ Features
 
